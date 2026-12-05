@@ -14,6 +14,8 @@ An offline-first, browser-based JavaScript regular-expression learning environme
 - Replacement preview using JavaScript replacement syntax.
 - Pattern explanations and live heuristic diagnostics for common mistakes and backtracking risks.
 - 15 guided lessons, searchable syntax reference, practical recipe collection, and a searchable library of 120 runnable examples across 12 categories.
+- A searchable example cookbook with category filters, instant playground loading, and a prominent browse entry point.
+- Written-regex challenges with positive and negative test cases, hints, solutions, and local progress tracking.
 - Multiple-choice challenges with explanations and a running score.
 - Save patterns locally; import and export JSON backups.
 - Installable progressive web app with service-worker caching and offline shell support.
