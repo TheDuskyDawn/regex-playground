@@ -6,6 +6,8 @@ An offline-first, browser-based JavaScript regular-expression learning environme
 
 ## Features
 
+- Responsive dark interface with clearer navigation, accessible focus states, redesigned learning panels, example cards, and mobile-friendly layouts.
+
 - Live JavaScript regex tester with highlighted matches, positions, numbered captures and named captures.
 - Offline regex-to-plain-English reader directly beneath the pattern box, explaining common syntax and flags as you type.
 - Visual Regex Builder with reorderable components, literals, character classes, groups, alternation, lookarounds, anchors and quantifiers.
