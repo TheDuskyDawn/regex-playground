@@ -347,8 +347,9 @@ $("#checkChallenge").onclick=()=>{
  try{
   if(new Set(flags).size!==flags.length)throw new Error("Remove duplicate flags.");
   const re=new RegExp(source,flags);
-  const passedPositive=c.positive.map(s=>re.test(s));
-  const passedNegative=c.negative.map(s=>!re.test(s));
+  const testOne=value=>{re.lastIndex=0;return re.test(value);};
+  const passedPositive=c.positive.map(testOne);
+  const passedNegative=c.negative.map(s=>!testOne(s));
   const ok=passedPositive.every(Boolean)&&passedNegative.every(Boolean);
   const rows=[...c.positive.map((s,i)=>({s,ok:passedPositive[i],expected:"match"})),...c.negative.map((s,i)=>({s,ok:passedNegative[i],expected:"not match"}))];
   $("#challengeFeedback").className="item "+(ok?"success":"error");
