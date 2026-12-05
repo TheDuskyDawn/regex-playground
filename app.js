@@ -305,3 +305,71 @@ $("#debugNext").onclick=()=>{if(debugIndex<debugTrace.length-1){debugIndex++;ren
 $("#debugPrev").onclick=()=>{if(debugIndex>0){debugIndex--;renderDebugStep();}};
 $("#debugAll").onclick=()=>{if(!debugTrace.length)return;$("#debugCurrent").innerHTML=debugTrace.map((s,i)=>'<div class="item"><b>Step '+(i+1)+' · offset '+s.pos+'</b><p class="'+(s.matched?'success':'muted')+'">'+(s.matched?'Match: '+esc(s.match):'No match')+'</p>'+(s.matched?'<p>Range ['+s.pos+', '+s.end+')</p>':"")+'</div>').join("");};
 $("#debugToPlay").onclick=()=>{load({p:$("#debugPattern").value,f:$("#debugFlags").value.replace(/[gy]/g,"")+"g",t:$("#debugText").value});nav("play");};
+
+
+// Written-regex challenge mode. Each task is checked against positive and negative examples.
+const regexChallenges = [
+ {title:"Find the whole word",level:"Beginner",prompt:"Match the word cat as a complete word, regardless of capitalization. Do not match it inside words such as catalog or bobcat.",positive:["cat","A cat!","CAT"],negative:["catalog","bobcat","caterpillar"],hint:"Use word-boundary assertions around the word.",solution:"\\bcat\\b",flags:"gi"},
+ {title:"Exactly four digits",level:"Beginner",prompt:"Match a group of exactly four digits, but do not match a shorter or longer uninterrupted number.",positive:["2026","Room 2048","Code: 7319."],negative:["123","12345","12a4"],hint:"Use digit shorthand and a quantifier, with boundaries.",solution:"\\b\\d{4}\\b",flags:"g"},
+ {title:"A simple email address",level:"Intermediate",prompt:"Match a basic email address with a username, @ sign, domain and a dot-suffix of at least two letters.",positive:["hello@example.com","first.last+tag@site.org","user_2@sub.domain.net"],negative:["not-an-email","missing@domain","name@site.c"],hint:"Combine a character class for the local part, a domain section, and a 2+ letter suffix.",solution:"^[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}$",flags:"i"},
+ {title:"ISO-style date",level:"Beginner",prompt:"Match a date written exactly as four digits, a hyphen, two digits, a hyphen, and two digits.",positive:["2026-12-06","2000-01-31","1999-11-09"],negative:["26-12-06","2026/12/06","2026-2-06"],hint:"Anchor the pattern at both ends and use exact digit counts.",solution:"^\\d{4}-\\d{2}-\\d{2}$",flags:""},
+ {title:"Repeated adjacent word",level:"Intermediate",prompt:"Find two identical words next to each other, separated by one or more whitespace characters.",positive:["this is is repeated","go go now","very very useful"],negative:["this is repeated","go stop","one two one"],hint:"Capture the first word, then use a backreference after whitespace.",solution:"\\b(\\w+)\\s+\\1\\b",flags:"gi"},
+ {title:"Secure URL prefix",level:"Beginner",prompt:"Match strings that begin with https://. The scheme should be case-insensitive.",positive:["https://example.com","HTTPS://site.org","https://localhost"],negative:["http://example.com","example.com","ftp://site.org"],hint:"Anchor at the start and escape the dots and slashes as needed.",solution:"^https://",flags:"i"},
+ {title:"Hex color",level:"Intermediate",prompt:"Match a CSS hex color in either three-digit or six-digit form, including its leading #.",positive:["#fff","#12aBc9","#000000"],negative:["fff","#12","#12345g","12abcf"],hint:"Use alternation for the two allowed lengths and a hex-digit character class.",solution:"^#(?:[0-9a-f]{3}|[0-9a-f]{6})$",flags:"i"},
+ {title:"Whitespace runs",level:"Beginner",prompt:"Match each consecutive run of one or more whitespace characters.",positive:["a b","x\\ty","line 1\\nline 2"],negative:["abc","123","word"],hint:"The whitespace shorthand is a useful starting point.",solution:"\\s+",flags:"g"}
+];
+let challengeIndex=0,challengeSolved=new Set();
+function renderChallenge(){
+ const c=regexChallenges[challengeIndex];
+ $("#challengeTitle").textContent=(challengeIndex+1)+". "+c.title;
+ $("#challengePrompt").textContent=c.prompt;
+ $("#challengeMeta").innerHTML='<span class="stat">Challenge <b>'+(challengeIndex+1)+' / '+regexChallenges.length+'</b></span><span class="stat">Level <b>'+esc(c.level)+'</b></span>';
+ $("#challengePattern").value="";
+ $("#challengeFlags").value=c.flags;
+ $("#challengeHint").classList.add("hidden");
+ $("#challengeHint").textContent="Hint: "+c.hint;
+ $("#challengeFeedback").className="item muted";
+ $("#challengeFeedback").textContent="Write a pattern, then check it against the examples.";
+ $("#challengePositive").innerHTML=c.positive.map(x=>'<div class="item">'+esc(x)+'</div>').join("");
+ $("#challengeNegative").innerHTML=c.negative.map(x=>'<div class="item">'+esc(x)+'</div>').join("");
+ $("#prevChallenge").disabled=challengeIndex===0;
+ $("#nextChallenge").textContent=challengeIndex===regexChallenges.length-1?"Back to first challenge ↻":"Next challenge →";
+ renderChallengeProgress();
+}
+function renderChallengeProgress(){
+ const count=challengeSolved.size;
+ $("#challengeScore").innerHTML='<span class="stat">Solved <b>'+count+' / '+regexChallenges.length+'</b></span>';
+ $("#challengeProgress").style.width=(count/regexChallenges.length*100)+"%";
+ $("#challengeProgressText").textContent=count===regexChallenges.length?"All challenges solved — excellent work!":"Complete a challenge by passing every test case.";
+}
+$("#checkChallenge").onclick=()=>{
+ const c=regexChallenges[challengeIndex],source=$("#challengePattern").value,flags=$("#challengeFlags").value.trim();
+ try{
+  if(new Set(flags).size!==flags.length)throw new Error("Remove duplicate flags.");
+  const re=new RegExp(source,flags);
+  const passedPositive=c.positive.map(s=>re.test(s));
+  const passedNegative=c.negative.map(s=>!re.test(s));
+  const ok=passedPositive.every(Boolean)&&passedNegative.every(Boolean);
+  const rows=[...c.positive.map((s,i)=>({s,ok:passedPositive[i],expected:"match"})),...c.negative.map((s,i)=>({s,ok:passedNegative[i],expected:"not match"}))];
+  $("#challengeFeedback").className="item "+(ok?"success":"error");
+  $("#challengeFeedback").innerHTML='<b>'+(ok?"✓ All tests passed!":"Not quite — review the failed cases.")+'</b><div class="list small" style="margin-top:8px">'+rows.map(x=>'<div>'+(x.ok?"✓":"✗")+' '+esc(x.s)+' <span class="muted">(should '+x.expected+')</span></div>').join("")+'</div>';
+  if(ok)challengeSolved.add(challengeIndex);
+  renderChallengeProgress();
+ }catch(e){
+  $("#challengeFeedback").className="item error";
+  $("#challengeFeedback").textContent="Invalid regular expression: "+e.message;
+ }
+};
+$("#showHint").onclick=()=>$("#challengeHint").classList.remove("hidden");
+$("#showSolution").onclick=()=>{
+ const c=regexChallenges[challengeIndex];
+ $("#challengePattern").value=c.solution;
+ $("#challengeFlags").value=c.flags;
+ $("#challengeHint").classList.remove("hidden");
+ $("#challengeHint").textContent="Solution: /"+c.solution+"/"+c.flags+" — "+c.hint;
+};
+$("#prevChallenge").onclick=()=>{if(challengeIndex>0){challengeIndex--;renderChallenge();}};
+$("#nextChallenge").onclick=()=>{challengeIndex=(challengeIndex+1)%regexChallenges.length;renderChallenge();};
+$("#browseLibraryBtn").onclick=()=>nav("library");
+$("#startChallengeBtn").onclick=()=>nav("challenge");
+renderChallenge();
